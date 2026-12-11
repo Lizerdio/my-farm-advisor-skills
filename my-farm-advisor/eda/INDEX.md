@@ -8,3 +8,4 @@ Open these guides when analyzing agricultural datasets, comparing conditions, or
 - [Time Series Guide](eda-time-series/GUIDE.md) - seasonal and longitudinal views
 - [Visualize Guide](eda-visualize/GUIDE.md) - charts, plots, and dashboards
 - [Boundary / Crop / Weather](eda-boundary-crop-weather/README.md) - runnable three-grower field-level EDA: real boundaries, CDL crop history, NASA POWER weather, 10 static figures and nonparametric tests
+- [Field-Season Storyline](eda-field-season-storyline/README.md) - runnable one-field dashboard: Sentinel-2 NDVI, precipitation, temperature extremes and cumulative GDD on a shared date axis, with generated event captions, one image per CDL field-year

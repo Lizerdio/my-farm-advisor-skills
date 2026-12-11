@@ -582,6 +582,35 @@ committed one-time report — PDF plus downscaled final figures — is in
 [`reports/assignment-2-eda/`](reports/assignment-2-eda/); it is an assignment
 deliverable, not part of the reusable skill.
 
+## Assignment 3 — field-season weather & NDVI storylines
+
+`my-farm-advisor/eda/eda-field-season-storyline/` is the reusable skill behind
+Assignment 3. For one field it reads only `data-pipeline/` inputs — the CDL
+year tables (crop for each field-year), the field's `daily_weather.csv`, and
+the Sentinel-2 NDVI scenes in its satellite manifest — and draws one aligned
+dashboard per year: NDVI, precipitation, temperature/extremes and cumulative
+GDD on a shared date axis, with generated annotations and captions.
+
+- **Selected field-year:** FIELD_SLUG, YEAR, CROP (CDL CROP_PCT % of field) — prototype; the
+  final run draws every year with all three inputs.
+- **Weather metrics:** daily and cumulative precipitation, Tmin/Tmax/Tmean,
+  days ≥ 32 °C, frost days, cumulative GDD (base 10 °C, cap 30 °C, from May 1),
+  plus heavy-rain, wet/dry-spell, heat, frost and cool-spell events.
+- **Images:** `data-pipeline/eda/field-season-storyline/<grower>/<field>/<field>_<year>_storyline.png`
+  (with `_events.json` beside each); copies for review are in
+  [`reports/assignment-3-storylines/`](reports/assignment-3-storylines/).
+- **Rerun:**
+  ```bash
+  export DATA_PIPELINE_DATA_ROOT=/absolute/path/to/my-farm-advisor-runtime
+  "$DATA_PIPELINE_DATA_ROOT/data-pipeline/.venv/bin/python" \
+    my-farm-advisor/eda/eda-field-season-storyline/src/run_storyline.py \
+    --field FIELD_SLUG --copy-to reports/assignment-3-storylines
+  ```
+- **Known limits:** Sentinel scenes are about monthly (one clear scene per
+  month), cloudy scenes under 50 % clear are left out, NASA POWER weather is a
+  ~0.5° grid cell, and planting date is not in the inputs. Details in the
+  skill's [README](my-farm-advisor/eda/eda-field-season-storyline/README.md).
+
 ## Repository layout
 
 ```text
