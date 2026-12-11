@@ -32,7 +32,7 @@ THRESHOLDS = {
     "ndvi_greenup_rise": 0.15,    # rise between consecutive clear scenes
     "ndvi_dip_drop": 0.08,        # scene below both neighbours by this much
     "ndvi_senescence_drop": 0.15, # largest fall after the peak
-    "ndvi_gap_days": 45,          # longer gap between clear scenes is flagged
+    "ndvi_gap_days": 30,          # gaps this long (or longer) are flagged
 }
 
 
@@ -202,18 +202,37 @@ def weather_events(daily: pd.DataFrame, gdd_start: pd.Timestamp,
                         f"{_span(d['date'].iloc[a], d['date'].iloc[b])} (Precipitation).",
                         rank=3 + n / 14))
 
-    # Hot spells and extreme heat.
+    # Hot spells and extreme heat. A spell is a run of consecutive days at or
+    # above the threshold; the caption describes the longest spell and names
+    # the hottest one as well when that is a different spell.
     hot = d["T2M_MAX"] >= t["hot_day_c"]
+    spells = []
     for a, b in _runs(hot):
         n = b - a + 1
         if n < t["hot_spell_days"]:
             continue
-        peak = d["T2M_MAX"].iloc[a:b + 1].max()
-        ev.append(Event("hot_spell", "Temperature", d["date"].iloc[a], d["date"].iloc[b], peak, "C",
-                        f"{n} d ≥{t['hot_day_c']:.0f}°C",
-                        f"Heat: {n} days in a row at or above {t['hot_day_c']:.0f} °C, "
-                        f"{_span(d['date'].iloc[a], d['date'].iloc[b])}, peaking at {peak:.1f} °C (Temperature).",
-                        rank=3 + n / 3 + max(0, peak - t["hot_day_c"]) / 3))
+        spells.append({"a": a, "b": b, "n": n,
+                       "peak": float(d["T2M_MAX"].iloc[a:b + 1].max())})
+    if spells:
+        longest = max(spells, key=lambda s: (s["n"], s["peak"]))
+        hottest = max(spells, key=lambda s: (s["peak"], s["n"]))
+        summary = (f"Heat: {longest['n']} consecutive days at or above "
+                   f"{t['hot_day_c']:.0f} °C, "
+                   f"{_span(d['date'].iloc[longest['a']], d['date'].iloc[longest['b']])}, "
+                   f"peaking at {longest['peak']:.1f} °C")
+        if (hottest["a"], hottest["b"]) != (longest["a"], longest["b"]):
+            summary += (f"; the hottest spell was {hottest['n']} days, "
+                        f"{_span(d['date'].iloc[hottest['a']], d['date'].iloc[hottest['b']])}, "
+                        f"peaking at {hottest['peak']:.1f} °C")
+        summary += " (Temperature)."
+        for s in spells:
+            caption = summary if s is longest else (
+                f"Heat: {s['n']} consecutive days at or above {t['hot_day_c']:.0f} °C, "
+                f"{_span(d['date'].iloc[s['a']], d['date'].iloc[s['b']])}, "
+                f"peaking at {s['peak']:.1f} °C (Temperature).")
+            ev.append(Event("hot_spell", "Temperature", d["date"].iloc[s["a"]], d["date"].iloc[s["b"]],
+                            s["peak"], "C", f"{s['n']} d ≥{t['hot_day_c']:.0f}°C", caption,
+                            rank=6.0 if s is longest else 3 + s["n"] / 10))
     if not any(e.kind == "hot_spell" for e in ev) and hot.any():
         r = d.loc[d["T2M_MAX"].idxmax()]
         ev.append(Event("hottest_day", "Temperature", r["date"], r["date"], r["T2M_MAX"], "C",
@@ -283,9 +302,18 @@ def ndvi_events(ndvi: pd.DataFrame, daily: pd.DataFrame) -> list[Event]:
 
     pk = s["ndvi_mean"].idxmax()
     pr = s.loc[pk]
+    peak_caption = f"Highest clear-scene NDVI: {pr['ndvi_mean']:.2f} on {_d(pr['date'])}"
+    neighbour_gaps = []
+    if pk > 0:
+        neighbour_gaps.append((pr["date"] - s.loc[pk - 1, "date"]).days)
+    if pk < len(s) - 1:
+        neighbour_gaps.append((s.loc[pk + 1, "date"] - pr["date"]).days)
+    if neighbour_gaps and max(neighbour_gaps) >= t["ndvi_gap_days"]:
+        peak_caption += " (NDVI; long cloud gap nearby; the true peak may be missed)."
+    else:
+        peak_caption += " (NDVI)."
     ev.append(Event("ndvi_peak", "NDVI", pr["date"], pr["date"], pr["ndvi_mean"], "NDVI",
-                    f"peak {pr['ndvi_mean']:.2f}",
-                    f"Canopy peak: NDVI {pr['ndvi_mean']:.2f} on {_d(pr['date'])} (NDVI).", rank=4))
+                    f"highest {pr['ndvi_mean']:.2f}", peak_caption, rank=4))
 
     diff = s["ndvi_mean"].diff()
     if len(s) >= 2:
@@ -293,7 +321,7 @@ def ndvi_events(ndvi: pd.DataFrame, daily: pd.DataFrame) -> list[Event]:
         if i is not None and diff.iloc[i] >= t["ndvi_greenup_rise"]:
             a, b = s.loc[i - 1], s.loc[i]
             ev.append(Event("ndvi_greenup", "NDVI", a["date"], b["date"], diff.iloc[i], "NDVI",
-                            f"+{diff.iloc[i]:.2f}",
+                            f"ΔNDVI {diff.iloc[i]:+.2f}",
                             f"Fastest green-up: NDVI rose {a['ndvi_mean']:.2f}→{b['ndvi_mean']:.2f} "
                             f"between {_d(a['date'])} and {_d(b['date'])} (NDVI).", rank=3.6))
         post = diff.iloc[pk + 1:]
@@ -301,7 +329,7 @@ def ndvi_events(ndvi: pd.DataFrame, daily: pd.DataFrame) -> list[Event]:
             j = int(post.idxmin())
             a, b = s.loc[j - 1], s.loc[j]
             ev.append(Event("ndvi_senescence", "NDVI", a["date"], b["date"], post.min(), "NDVI",
-                            f"{post.min():+.2f}",
+                            f"ΔNDVI {post.min():+.2f}",
                             f"Senescence or harvest: NDVI fell {a['ndvi_mean']:.2f}→{b['ndvi_mean']:.2f} "
                             f"between {_d(a['date'])} and {_d(b['date'])} (NDVI).", rank=3.0))
 
@@ -328,14 +356,14 @@ def ndvi_events(ndvi: pd.DataFrame, daily: pd.DataFrame) -> list[Event]:
         tail = (f"; the weather panels show {', '.join(context)} between those scenes"
                 if context else "")
         ev.append(Event("ndvi_dip", "NDVI", prev["date"], cur["date"], -drop, "NDVI",
-                        f"dip −{drop:.2f}",
+                        f"ΔNDVI {-drop:+.2f}",
                         f"NDVI dip: fell {prev['ndvi_mean']:.2f}→{cur['ndvi_mean']:.2f} between "
                         f"{_d(prev['date'])} and {_d(cur['date'])}, then recovered{tail} (NDVI).",
                         rank=4.5 + drop * 5, extra={"weather_context": context}))
 
     # Gaps between clear scenes inside the season.
     gaps = s["date"].diff().dt.days
-    for k in gaps[gaps > t["ndvi_gap_days"]].index:
+    for k in gaps[gaps >= t["ndvi_gap_days"]].index:
         a, b = s.loc[k - 1, "date"], s.loc[k, "date"]
         ev.append(Event("ndvi_gap", "NDVI", a, b, gaps.loc[k], "days", "no clear scene",
                         f"No clear Sentinel scene for {int(gaps.loc[k])} days, {_span(a, b)}; "

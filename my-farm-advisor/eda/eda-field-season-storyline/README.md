@@ -60,23 +60,24 @@ Written to `data-pipeline/eda/field-season-storyline/<grower>/<field>/`:
 
 | panel | event | rule |
 |---|---|---|
-| NDVI | canopy peak | highest clear-scene field mean |
+| NDVI | highest clear-scene NDVI | highest clear-scene field mean; the caption flags a 30+ day gap next to it as a possible missed peak |
 | NDVI | fastest green-up | largest rise between consecutive clear scenes before the peak, ≥ 0.15 |
 | NDVI | dip | before the peak, a scene ≥ 0.08 below the previous one that then recovers; the caption names hot/dry/wet days in that window |
 | NDVI | senescence or harvest | largest fall after the peak, ≥ 0.15 |
-| NDVI | gap | > 45 days between clear scenes (line is interpolated there) |
+| NDVI | gap | ≥ 30 days between clear scenes (grey bar; the line is interpolated there) |
 | Precipitation | heavy rain | a day ≥ 25 mm |
 | Precipitation | wet spell | 3-day total ≥ 50 mm not driven by one day |
 | Precipitation | dry spell | ≥ 14 days in a row under 1 mm after the GDD start |
-| Temperature | heat | ≥ 3 days in a row with Tmax ≥ 32 °C (else the hottest day) |
+| Temperature | heat | ≥ 3 consecutive days with Tmax ≥ 32 °C (the caption describes the longest spell, and the hottest one if different; else the hottest day) |
 | Temperature | frost | late spring frost after the GDD start; first fall frost |
 | Temperature | cool spell | ≥ 5 summer days in a row with Tmax < 20 °C |
 | GDD | season pace | season total vs the median of the field's other weather years |
 
-Captions pick the NDVI peak, then the strongest event on each panel, then the
-next strongest of a different kind. Each caption names its panel. Captions say
-"coincides with" in effect (what the weather panels show in the same window),
-never that the weather caused an NDVI change.
+Captions pick the highest clear-scene NDVI, then the longest heat spell, then
+the strongest event on each panel, then the next strongest of a different kind.
+Each caption names its panel. Captions say "coincides with" in effect (what the
+weather panels show in the same window), never that the weather caused an NDVI
+change.
 
 ## Known limits
 
@@ -84,6 +85,9 @@ never that the weather caused an NDVI change.
   so the NDVI line is roughly monthly; short dips can fall between scenes.
 - A scene is left out when under 50 % of the field's pixels are clear after the
   cloud mask; it is drawn as a grey ✕ and listed in the scenes CSV.
+- A gap of 30+ days between clear scenes is shaded grey; if that gap sits next
+  to the highest clear-scene NDVI, the caption warns that the true peak may be
+  missed.
 - NASA POWER weather is a ~0.5° grid cell, so nearby fields share weather.
 - The CDL crop is the dominant class; the title shows its share, and a share
   under 60 % is called out as mixed.

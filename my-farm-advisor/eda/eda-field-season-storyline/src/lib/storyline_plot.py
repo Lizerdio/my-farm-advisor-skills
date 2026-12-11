@@ -24,11 +24,47 @@ C = {
 }
 
 
-def _box(ax, x, y, text, color=C["event"], ha="center", va="bottom", dy=0):
-    ax.annotate(text, xy=(x, y), xytext=(0, 10 + dy), textcoords="offset points",
-                ha=ha, va=va, fontsize=7.5, color=color,
-                bbox=dict(boxstyle="round,pad=0.2", fc="white", ec=color, lw=0.6, alpha=0.9),
-                arrowprops=dict(arrowstyle="-", color=color, lw=0.6))
+def _box(ax, x, y, text, color=C["event"], ha="center", va="bottom", dy=0, dx=0):
+    return ax.annotate(text, xy=(x, y), xytext=(dx, 10 + dy), textcoords="offset points",
+                       ha=ha, va=va, fontsize=7.5, color=color,
+                       bbox=dict(boxstyle="round,pad=0.2", fc="white", ec=color, lw=0.6, alpha=0.9),
+                       arrowprops=dict(arrowstyle="-", color=color, lw=0.6))
+
+
+def _stack_callouts(fig, ax, annotations, step: float = 12.0, max_steps: int = 6) -> None:
+    """Keep callout boxes from overlapping each other inside one axes.
+
+    Tries the current offset first, then progressively larger up/down offsets,
+    and accepts the first position that stays inside the axes and does not
+    overlap a callout already placed. This is what keeps nearby hot-spell
+    labels (e.g. late August 2021) readable without letting them run into the
+    legend above the panel.
+    """
+    if not annotations:
+        return
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    axes_box = ax.get_window_extent(renderer)
+    placed = []
+    for ann in annotations:
+        x0, y0 = ann.get_position()
+        candidates = [0.0]
+        for k in range(1, max_steps + 1):
+            candidates.extend([k * step, -k * step])
+        chosen = None
+        for delta in candidates:
+            ann.set_position((x0, y0 + delta))
+            box = ann.get_window_extent(renderer)
+            if box.y0 < axes_box.y0 + 1 or box.y1 > axes_box.y1 - 1:
+                continue
+            if any(box.overlaps(other) for other in placed):
+                continue
+            chosen = box
+            break
+        if chosen is None:
+            ann.set_position((x0, y0))
+            chosen = ann.get_window_extent(renderer)
+        placed.append(chosen)
 
 
 def draw_dashboard(*, title: str, subtitle: str, daily: pd.DataFrame, ndvi: pd.DataFrame,
@@ -80,8 +116,15 @@ def draw_dashboard(*, title: str, subtitle: str, daily: pd.DataFrame, ndvi: pd.D
         if row.empty:
             continue
         y = float(row["ndvi_mean"].iloc[0])
-        _box(ax_ndvi, e.end, y, e.label, dy=(k % 2) * 12 if e.kind != "ndvi_dip" else -38,
-             va="bottom" if e.kind != "ndvi_dip" else "top")
+        # Keep high-canopy labels below the point so they cannot run into the
+        # legend that sits above the panel (e.g. a 0.86 peak in 2021).
+        if e.kind == "ndvi_dip":
+            dy, va = -38, "top"
+        elif y > 0.75:
+            dy, va = -16, "top"
+        else:
+            dy, va = (k % 2) * 12, "bottom"
+        _box(ax_ndvi, e.end, y, e.label, dy=dy, va=va)
     for e in events:
         if e.kind == "ndvi_gap":
             ax_ndvi.axvspan(e.start, e.end, ymin=0, ymax=0.05, color=C["ndvi_drop"], alpha=0.5, lw=0)
@@ -93,7 +136,8 @@ def draw_dashboard(*, title: str, subtitle: str, daily: pd.DataFrame, ndvi: pd.D
     ax_p.bar(daily["date"], daily["precip_mm"], width=1.0, color=C["rain"], label="daily rain")
     ax_p.set_ylabel("mm / day")
     ax_p.set_title("2 · Precipitation", loc="left", fontsize=10)
-    ax_p.axhline(t["heavy_rain_mm"], color=C["rain"], lw=0.6, ls="--")
+    ax_p.axhline(t["heavy_rain_mm"], color=C["rain"], lw=0.6, ls="--",
+                 label=f"heavy rain ({t['heavy_rain_mm']:.0f} mm)")
     pmax = max(float(daily["precip_mm"].max() or 0), t["heavy_rain_mm"]) * 1.35
     ax_p.set_ylim(0, pmax)
     ax_pc = ax_p.twinx()
@@ -116,7 +160,7 @@ def draw_dashboard(*, title: str, subtitle: str, daily: pd.DataFrame, ndvi: pd.D
                       color="#8d6e00")
     h1, l1 = ax_p.get_legend_handles_labels()
     h2, l2 = ax_pc.get_legend_handles_labels()
-    ax_p.legend(h1 + h2, l1 + l2, loc="lower right", bbox_to_anchor=(1.0, 1.0), fontsize=7.5, frameon=False, ncol=3, borderaxespad=0.2)
+    ax_p.legend(h1 + h2, l1 + l2, loc="lower right", bbox_to_anchor=(1.0, 1.0), fontsize=7.5, frameon=False, ncol=4, borderaxespad=0.2)
 
     # 3. Temperature -----------------------------------------------------------
     ax_t.fill_between(daily["date"], daily["T2M_MIN"], daily["T2M_MAX"], color=C["tband"],
@@ -138,10 +182,16 @@ def draw_dashboard(*, title: str, subtitle: str, daily: pd.DataFrame, ndvi: pd.D
                   max(float(daily["T2M_MAX"].max()), t["hot_day_c"]) + 9)
     ax_t.set_ylabel("°C")
     ax_t.set_title("3 · Temperature and extremes", loc="left", fontsize=10)
+    hot_callouts = []
     for k, e in enumerate([e for e in events if e.panel == "Temperature"]):
         if e.kind in ("hot_spell", "hottest_day"):
             y = float(daily.loc[(daily["date"] >= e.start) & (daily["date"] <= e.end), "T2M_MAX"].max())
-            _box(ax_t, e.start + (e.end - e.start) / 2, y, e.label, color=C["tmax"], dy=(k % 2) * 10)
+            # Adjacent hot spells can be only days apart. Alternate the
+            # callout to the left/right of the peak and stagger it slightly;
+            # _stack_callouts removes any remaining collision.
+            hot_callouts.append(_box(
+                ax_t, e.start + (e.end - e.start) / 2, y, e.label, color=C["tmax"],
+                dy=(k % 2) * 10, dx=(-18 if k % 2 == 0 else 18)))
         elif e.kind in ("late_frost", "first_fall_frost"):
             y = float(daily.loc[daily["date"] == e.start, "T2M_MIN"].iloc[0])
             ax_t.annotate(e.label, xy=(e.start, y), xytext=(0, 12), textcoords="offset points",
@@ -151,6 +201,7 @@ def draw_dashboard(*, title: str, subtitle: str, daily: pd.DataFrame, ndvi: pd.D
             mid = e.start + (e.end - e.start) / 2
             ax_t.text(mid, float(daily["T2M_MIN"].min()), e.label, ha="center", va="bottom",
                       fontsize=7.5, color=C["tmin"])
+    _stack_callouts(fig, ax_t, hot_callouts)
     ax_t.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), fontsize=7.5, frameon=False, ncol=4, borderaxespad=0.2)
 
     # 4. Cumulative GDD ----------------------------------------------------------

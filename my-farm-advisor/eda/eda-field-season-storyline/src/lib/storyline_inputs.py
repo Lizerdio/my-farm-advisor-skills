@@ -237,7 +237,8 @@ def available_years(ref: FieldRef) -> list[int]:
     return sorted(years)
 
 
-def load_field_year(ref: FieldRef, base: Path, year: int) -> FieldYearInputs:
+def load_field_year(ref: FieldRef, base: Path, year: int,
+                    season: tuple[pd.Timestamp, pd.Timestamp] | None = None) -> FieldYearInputs:
     crop, pct, cdl_path = cdl_crop(ref, year)
     weather = load_weather(ref)
     weather = weather[weather["date"].dt.year == year].reset_index(drop=True)
@@ -248,7 +249,12 @@ def load_field_year(ref: FieldRef, base: Path, year: int) -> FieldYearInputs:
     if ndvi.empty:
         notes.append("no Sentinel NDVI scenes found for this year")
     else:
-        dropped = int((~ndvi["used"]).sum())
+        # Only scenes inside the plotted season count as "left out"; a cloudy
+        # March or November scene should not add a note about the season.
+        season_ndvi = ndvi
+        if season is not None:
+            season_ndvi = ndvi[(ndvi["date"] >= season[0]) & (ndvi["date"] <= season[1])]
+        dropped = int((~season_ndvi["used"]).sum())
         if dropped:
             notes.append(
                 f"{dropped} Sentinel scene(s) left out: under {MIN_VALID_FRACTION:.0%} clear pixels"

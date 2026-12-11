@@ -591,25 +591,64 @@ the Sentinel-2 NDVI scenes in its satellite manifest — and draws one aligned
 dashboard per year: NDVI, precipitation, temperature/extremes and cumulative
 GDD on a shared date axis, with generated annotations and captions.
 
-- **Selected field-year:** FIELD_SLUG, YEAR, CROP (CDL CROP_PCT % of field) — prototype; the
-  final run draws every year with all three inputs.
-- **Weather metrics:** daily and cumulative precipitation, Tmin/Tmax/Tmean,
-  days ≥ 32 °C, frost days, cumulative GDD (base 10 °C, cap 30 °C, from May 1),
-  plus heavy-rain, wet/dry-spell, heat, frost and cool-spell events.
-- **Images:** `data-pipeline/eda/field-season-storyline/<grower>/<field>/<field>_<year>_storyline.png`
-  (with `_events.json` beside each); copies for review are in
-  [`reports/assignment-3-storylines/`](reports/assignment-3-storylines/).
-- **Rerun:**
+- **Field:** `osm-1108075308` — grower `ia-story-grower`, farm
+  `story-central-farm` (Story County, Iowa).
+- **Prototype year:** 2023 — Soybeans, **94 %** of the field per CDL.
+- **All drawn years:** 2021 Soybeans 92 %, 2022 Corn 87 %, 2023 Soybeans 94 %.
+  These are the only years with CDL + weather + Sentinel NDVI for this field;
+  the CDL tables end in 2023.
+- **Inputs:** `growers/ia-story-grower/farms/story-central-farm/derived/tables/story_central_<year>_cdl.csv`,
+  `growers/ia-story-grower/farms/story-central-farm/fields/osm-1108075308/weather/daily_weather.csv`,
+  and `growers/ia-story-grower/farms/story-central-farm/fields/osm-1108075308/satellite/sentinel/manifest.json`
+  plus the `*_ndvi.tif` scenes it lists, all under `data-pipeline/`. Nothing is
+  downloaded and nothing outside `data-pipeline/` is read.
+- **Panels:**
+  - **Vegetation:** Sentinel-2 field-mean NDVI per clear scene, the P10–P90
+    envelope, the highest clear-scene NDVI, green-up/senescence/dip changes
+    labelled as `ΔNDVI`, and grey bars for 30+ day cloud gaps.
+  - **Precipitation:** daily bars, the cumulative season line (right axis),
+    the field's other-years range, the 25 mm heavy-rain line, and dry-spell
+    shading.
+  - **Temperature:** daily Tmin–Tmax range, Tmean, the 32 °C hot-day line, the
+    0 °C frost line, and hot-spell, cool-spell and frost annotations.
+  - **Cumulative GDD:** base 10 °C, cap 30 °C, accumulated from May 1, with
+    500/1000/1500 °C·d crossings and the field's other-years range and median.
+- **How events are detected** (thresholds live in `src/lib/storyline_metrics.py`
+  and are written into every events JSON):
+  - **Heat spell:** 3 or more consecutive days with Tmax ≥ 32 °C. The caption
+    describes the longest spell and names the hottest one if it is a different
+    spell.
+  - **Dry spell:** 14 or more consecutive days under 1 mm/day after the GDD
+    start.
+  - **Heavy rain:** any day with ≥ 25 mm.
+  - **NDVI changes:** fastest green-up is the largest rise between consecutive
+    clear scenes before the highest NDVI (≥ 0.15); a dip is a pre-peak scene at
+    least 0.08 below the previous one that then recovers; senescence is the
+    largest post-peak fall (≥ 0.15). A gap of 30+ days between clear scenes is
+    shaded grey, and a gap next to the highest NDVI adds the missed-peak
+    caveat to the caption.
+- **Images (relative to the runtime root):**
+  `data-pipeline/eda/field-season-storyline/ia-story-grower/osm-1108075308/osm-1108075308_2021_storyline.png`,
+  `..._2022_storyline.png`, `..._2023_storyline.png`, and `..._overview.png`.
+- **Review copies:** the same three PNGs plus the overview and the per-year
+  events JSON are in
+  [`reports/assignment-3-storylines/`](reports/assignment-3-storylines/)
+  as `osm-1108075308_<year>_storyline.png`, `osm-1108075308_<year>_events.json`,
+  and `osm-1108075308_overview.png`.
+- **Rerun exactly:**
   ```bash
   export DATA_PIPELINE_DATA_ROOT=/absolute/path/to/my-farm-advisor-runtime
   "$DATA_PIPELINE_DATA_ROOT/data-pipeline/.venv/bin/python" \
     my-farm-advisor/eda/eda-field-season-storyline/src/run_storyline.py \
-    --field FIELD_SLUG --copy-to reports/assignment-3-storylines
+    --grower ia-story-grower --field osm-1108075308 \
+    --copy-to reports/assignment-3-storylines
   ```
-- **Known limits:** Sentinel scenes are about monthly (one clear scene per
-  month), cloudy scenes under 50 % clear are left out, NASA POWER weather is a
-  ~0.5° grid cell, and planting date is not in the inputs. Details in the
-  skill's [README](my-farm-advisor/eda/eda-field-season-storyline/README.md).
+- **Known limits:** CDL ends in 2023, so 2021–2023 are the only drawn years.
+  Cloud gaps in Sentinel NDVI can miss the true peak; they are flagged in the
+  captions and shown as grey bars. Weather is NASA POWER gridded model data,
+  not a local station, so hot-day counts may be higher than a station would
+  show. Details and every threshold: the
+  [skill README](my-farm-advisor/eda/eda-field-season-storyline/README.md).
 
 ## Repository layout
 

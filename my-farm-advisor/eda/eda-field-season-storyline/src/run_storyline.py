@@ -81,8 +81,8 @@ def cmd_list(base: Path, grower: str | None) -> None:
 
 
 def run_field_year(base: Path, ref: si.FieldRef, year: int, args, out_dir: Path) -> dict:
-    inp = si.load_field_year(ref, base, year)
     season = (pd.Timestamp(f"{year}-{args.season_start}"), pd.Timestamp(f"{year}-{args.season_end}"))
+    inp = si.load_field_year(ref, base, year, season=season)
     gdd_start = pd.Timestamp(f"{year}-{args.gdd_start}")
     daily = sm.daily_metrics(inp.weather, season, gdd_start)
     if daily["missing"].mean() > 0.2:
