@@ -650,6 +650,38 @@ GDD on a shared date axis, with generated annotations and captions.
   show. Details and every threshold: the
   [skill README](my-farm-advisor/eda/eda-field-season-storyline/README.md).
 
+## Final project — Row Crop Intelligence dashboard
+
+`my-farm-advisor/eda/eda-row-crop-dashboard/` is the reusable skill behind the
+final project. For one grower it reads every field's boundary, CDL crop
+history, NASA POWER weather, SSURGO soil and Sentinel-2 NDVI from
+`data-pipeline/`, scores each field (Soil Health Score, NDVI vs peers, Field
+Intelligence Score), and writes one interactive Plotly dashboard: KPI cards,
+generated findings, a field map with switchable layers, crop-health charts,
+season weather, soil scores, crop rotation and a field table with suggested
+actions.
+
+- **Grower:** `ia-story-grower` — 10 fields, 3,439 acres, NDVI and weather seasons 2021–2023, crop history 2019–2023.
+- **Dependencies:** the data-pipeline venv plus `plotly`
+  (`my-farm-advisor/eda/eda-row-crop-dashboard/requirements.txt`).
+- **Run:**
+  ```bash
+  export DATA_PIPELINE_DATA_ROOT=/absolute/path/to/my-farm-advisor-runtime
+  PY="$DATA_PIPELINE_DATA_ROOT/data-pipeline/.venv/bin/python"
+  $PY -m pip install -r my-farm-advisor/eda/eda-row-crop-dashboard/requirements.txt
+  $PY my-farm-advisor/eda/eda-row-crop-dashboard/src/build_dashboard.py --list
+  $PY my-farm-advisor/eda/eda-row-crop-dashboard/src/build_dashboard.py \
+    --grower ia-story-grower --copy-to reports/final-dashboard
+  ```
+- **Where to look in the runtime:**
+  `data-pipeline/eda/row-crop-dashboard/ia-story-grower/ia-story-grower_dashboard.html` (open in a
+  browser), with `dashboard_info.md`, `findings.json` and `tables/` beside it.
+- **Review copies and write-ups:** [`reports/final-dashboard/`](reports/final-dashboard/)
+  — the dashboard (CDN version), `dashboard_info.md` (supplementary dashboard
+  info), `AI_USAGE.md`, `findings.json`, `fields.csv`.
+- **Metrics, thresholds and limits:** the
+  [skill README](my-farm-advisor/eda/eda-row-crop-dashboard/README.md).
+
 ## Repository layout
 
 ```text

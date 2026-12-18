@@ -1,0 +1,4 @@
+# Extra dependency for this skill only. Everything else (pandas, numpy, scipy,
+# geopandas, rasterio, shapely, pyproj) is already in the data-pipeline venv
+# (my-farm-advisor/data-pipeline/requirements.txt).
+plotly>=6.0
