@@ -1,0 +1,155 @@
+{
+  "grower": "ia-story-grower",
+  "findings": [
+    "ia-story-grower has 10 fields covering 3,439 acres.",
+    "Strongest field: ia-csb2 (Field Intelligence Score 89). Weakest: osm-918841100 (42), status \u201cAt risk\u201d.",
+    "3 field(s) are at risk, with both below-median soil and below-peer NDVI: osm-1108075308, osm-987010450, osm-918841100.",
+    "All 3 fields at risk share the same boundary source (OpenStreetMap (legacy)); their average size is 80 acres vs 457 acres for the other fields. Those boundaries may include non-crop area (farmstead, trees, grass waterways) that lowers field-mean NDVI, so check those boundaries before acting.",
+    "Among the 7 fields not at risk, NDVI vs peers ranges only from -0.016 to +0.022 (spread 0.038), so their ranks are close and small rank differences between them should not drive decisions.",
+    "1 field(s) have good soil but below-peer NDVI, so management, drainage or pests are more likely limits than soil: ia-csb6.",
+    "Soil Health Scores range from 68 to 87 (median 82). The most common soil limit is drainage (7 fields).",
+    "Across 3 seasons (2021\u20132023), May\u2013September rainfall ranged from 324 mm in 2023 to 392 mm in 2022. The lowest average peak NDVI was in 2023 (0.61, 324 mm, 33 hot days).",
+    "Soil variables most linked to NDVI vs peers (which already removes crop and year, one point per field, n = 10): organic matter (\u03c1 = +0.66, n = 10); CEC (\u03c1 = +0.59, n = 10); Soil Health Score (\u03c1 = +0.41, n = 10). These are rank correlations from only 10 fields, so treat them as a hint, not a cause.",
+    "osm-918841100 has the most uneven canopy (NDVI P90\u2013P10 spread 0.35 at peak), a candidate for zone sampling or variable-rate inputs."
+  ],
+  "correlations": [
+    {
+      "variable": "om_pct",
+      "label": "organic matter",
+      "rho": 0.6606060606060605,
+      "p_value": 0.03758837757140934,
+      "n": 10
+    },
+    {
+      "variable": "cec",
+      "label": "CEC",
+      "rho": 0.5878787878787878,
+      "p_value": 0.07387770688865808,
+      "n": 10
+    },
+    {
+      "variable": "soil_health_score",
+      "label": "Soil Health Score",
+      "rho": 0.406060606060606,
+      "p_value": 0.24428229408662647,
+      "n": 10
+    },
+    {
+      "variable": "clay_pct",
+      "label": "clay %",
+      "rho": 0.406060606060606,
+      "p_value": 0.24428229408662647,
+      "n": 10
+    },
+    {
+      "variable": "aws_cm",
+      "label": "available water storage",
+      "rho": 0.16363636363636364,
+      "p_value": 0.6514773427962428,
+      "n": 10
+    },
+    {
+      "variable": "ph",
+      "label": "soil pH",
+      "rho": 0.09090909090909088,
+      "p_value": 0.8027717312071619,
+      "n": 10
+    }
+  ],
+  "settings": {
+    "season_months": [
+      5,
+      9
+    ],
+    "gdd_base_c": 10.0,
+    "gdd_cap_c": 30.0,
+    "hot_day_c": 32.0,
+    "dry_day_mm": 1.0,
+    "heavy_rain_mm": 25.0,
+    "soil_weights": {
+      "om": 0.3,
+      "aws": 0.25,
+      "ph": 0.15,
+      "drainage": 0.15,
+      "cec": 0.15
+    },
+    "om_range": [
+      1.0,
+      5.0
+    ],
+    "aws_range": [
+      8.0,
+      22.0
+    ],
+    "cec_range": [
+      5.0,
+      25.0
+    ],
+    "ph_optimum": [
+      6.0,
+      7.0
+    ],
+    "drainage_scores": {
+      "well drained": 1.0,
+      "moderately well drained": 0.9,
+      "somewhat poorly drained": 0.7,
+      "somewhat excessively drained": 0.6,
+      "poorly drained": 0.5,
+      "very poorly drained": 0.4,
+      "excessively drained": 0.4
+    },
+    "fis_weights": {
+      "soil": 0.5,
+      "ndvi": 0.5
+    }
+  },
+  "sources": {
+    "boundaries": [
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/boundary/field_boundaries.geojson"
+    ],
+    "cdl": [
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/derived/tables/story_central_2019_cdl.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/derived/tables/story_central_2020_cdl.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/derived/tables/story_central_2021_cdl.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/derived/tables/story_central_2022_cdl.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/derived/tables/story_central_2023_cdl.csv"
+    ],
+    "weather": [
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb1/weather/daily_weather.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb2/weather/daily_weather.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb3/weather/daily_weather.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb4/weather/daily_weather.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb5/weather/daily_weather.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb6/weather/daily_weather.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb7/weather/daily_weather.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/osm-1108075308/weather/daily_weather.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/osm-918841100/weather/daily_weather.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/osm-987010450/weather/daily_weather.csv"
+    ],
+    "soil": [
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb1/soil/ssurgo_full.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb2/soil/ssurgo_full.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb3/soil/ssurgo_full.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb4/soil/ssurgo_full.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb5/soil/ssurgo_full.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb6/soil/ssurgo_full.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb7/soil/ssurgo_full.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/osm-1108075308/soil/ssurgo_full.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/osm-918841100/soil/ssurgo_full.csv",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/osm-987010450/soil/ssurgo_full.csv"
+    ],
+    "ndvi": [
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb1/satellite/sentinel/manifest.json",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb2/satellite/sentinel/manifest.json",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb3/satellite/sentinel/manifest.json",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb4/satellite/sentinel/manifest.json",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb5/satellite/sentinel/manifest.json",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb6/satellite/sentinel/manifest.json",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/ia-csb7/satellite/sentinel/manifest.json",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/osm-1108075308/satellite/sentinel/manifest.json",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/osm-918841100/satellite/sentinel/manifest.json",
+      "data-pipeline/growers/ia-story-grower/farms/story-central-farm/fields/osm-987010450/satellite/sentinel/manifest.json"
+    ]
+  },
+  "gaps": []
+}
